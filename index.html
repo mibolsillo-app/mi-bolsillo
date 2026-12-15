@@ -170,7 +170,8 @@ function cargar(){
   if(!ocupado&&!el("ventana").open)enviar(null);
 }
 function guardar(nuevo){
-  if(!version||ocupado)return false;
+  if(ocupado){avisar('Espera un momento: estoy terminando de sincronizar.');return false}
+  if(!version){avisar('No hay conexión con tu hoja. Toca «Actualizar» y vuelve a guardar. Si sigue igual, toca Salir y vuelve a entrar.');return false}
   enviar({version,datos:nuevo});
   return true;
 }
