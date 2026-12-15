@@ -39,6 +39,11 @@ function volverDeGoogle(){
 function inicio(){
  if(!configurado){aviso('Falta configurar Google. Puedes probar la interfaz con datos ficticios.');return}
  el('entrar').hidden=false
+ if(guardado('miBolsilloHoja')){ // para pasar de la hoja de prueba a la real (o al revés)
+  const b=document.createElement('button');b.id='cambiar';b.textContent='Usar otra hoja'
+  b.onclick=()=>{guardado('miBolsilloHoja',null);hoja='';libro=base=null;b.remove();aviso('Listo. Toca «Conectar con Google» y elige la hoja que quieras usar.')}
+  el('ensayo').after(b)
+ }
  const s=document.createElement('script');s.src='https://apis.google.com/js/api.js';s.onerror=()=>aviso('No se pudo conectar a Google. Revisa tu conexión.');document.head.appendChild(s)
  volverDeGoogle()
 }
