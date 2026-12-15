@@ -61,12 +61,14 @@ function botonEnlace(){
 }
 function elegirHoja(){
  botonEnlace()
+ // En la app instalada del iPhone el selector de Google falla: allí se pega el enlace.
+ if(navigator.standalone){aviso('Toca «Pega su enlace» y pega el enlace de tu hoja.');return}
  if(!window.gapi){aviso('Cargando Google…');return setTimeout(elegirHoja,500)}
- aviso('Selecciona Mi Bolsillo - Historial.')
+ aviso('Elige tu hoja de Mi Bolsillo.')
  gapi.load('picker',()=>{
   const k=google.picker
   const vista=new k.DocsView(k.ViewId.SPREADSHEETS).setOwnedByMe(true).setQuery('Mi Bolsillo')
-  new k.PickerBuilder().setAppId(PROYECTO).setDeveloperKey(CLAVE_PICKER).setOAuthToken(token).addView(vista).setTitle('Selecciona Mi Bolsillo - Historial').setCallback(d=>{
+  new k.PickerBuilder().setAppId(PROYECTO).setDeveloperKey(CLAVE_PICKER).setOAuthToken(token).addView(vista).setTitle('Elige tu hoja de Mi Bolsillo').setCallback(d=>{
    if(d.action!==k.Action.PICKED)return
    hoja=d.docs[0].id
    guardado('miBolsilloHoja',hoja)
