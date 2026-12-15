@@ -352,8 +352,8 @@ function preguntar(t,{entrada=false,cancelar=true}={}){
   el('msgtxt').textContent=t;i.hidden=!entrada;i.value='';el('msgno').hidden=!cancelar
   const fin=v=>{d.close();ok(v)}
   el('msgsi').onclick=()=>fin(entrada?i.value:true)
-  el('msgno').onclick=()=>fin(entrada?'':false)
-  d.oncancel=e=>{e.preventDefault();fin(entrada?'':false)}
+  el('msgno').onclick=()=>fin(entrada?null:false)
+  d.oncancel=e=>{e.preventDefault();fin(entrada?null:false)}
   d.showModal();if(entrada)i.focus()
  })
 }
@@ -477,7 +477,13 @@ function mostrar(){
  if(sug){const b=add(f,'✓ Guardar como '+ver(sug),'button');b.className='sug';b.onclick=()=>guardarCon(sug)}
  add(f,sug?'¿Otra categoría? Toca una:':'¿Qué fue? Toca una categoría:','small')
  const chips=add(f,'');chips.className='chips'
- for(const c of opciones.categoria.filter(c=>c!==sug)){const b=add(chips,ver(c),'button');b.type='button';b.onclick=()=>guardarCon(c)}
+ for(const c of opciones.categoria.filter(c=>c!==sug)){const b=add(chips,ver(c),'button');b.type='button';b.onclick=c==='Otros'?async()=>{
+ const n=await preguntar('¿Quieres crear una categoría nueva? Escribe su nombre, o déjalo vacío para guardarlo en Otros.',{entrada:true})
+ if(n===null)return
+ const nombre=n.trim().replace(/\s+/g,' ')
+ if(nombre.length>45)return avisar('Usa hasta 45 caracteres.')
+ guardarCon(nombre?(opciones.categoria.find(x=>normal(x)===normal(nombre))||nombre):'Otros')
+ }:()=>guardarCon(c)}
  const mas=add(f,'');mas.className='mas'
  add(mas,'Lo compartí o pagué por otro','button').onclick=()=>abrir(g,true)
  add(mas,'No es un gasto','button').onclick=async()=>{if(await preguntar('¿Quitar "'+g.comercio+'" de Por aclarar? No se sumará a tus gastos.'))registrar(g,false,true)}
