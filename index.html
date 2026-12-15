@@ -49,7 +49,7 @@ h1{font-size:23px}#tabs{margin:12px 0 0}#tabs+.row{margin:4px 0}#tabs+.row butto
 #cards{margin-top:4px}#status{display:block;margin-top:3px}#resumen,#pend{padding:15px}#saldo{font-size:15px;margin:10px 0}
 nav{bottom:calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:1fr 1fr 48px 1fr 1fr;gap:0;z-index:5}
 nav button{padding:4px 0;font-size:11px;display:grid;justify-items:center;align-items:center;gap:3px}
-nav svg{width:21px;height:21px}nav .gold{height:48px;width:48px;font-size:30px;line-height:1}nav [aria-current]{color:#ffd261}
+nav svg{width:21px;height:21px}nav .gold{height:48px;width:48px;font-size:30px;line-height:1;display:grid;place-items:center;padding:0}nav .gold svg{width:24px;height:24px}nav [aria-current]{color:#ffd261}
 dialog[open]{position:fixed;inset:auto 0 0;margin:0 auto;max-width:100%;width:min(500px,100%);max-height:94dvh;border-radius:26px 26px 0 0;overscroll-behavior:contain;padding:0 18px calc(24px + env(safe-area-inset-bottom))}
 body:has(dialog[open]){overflow:hidden}form>.row{position:sticky;top:0;background:white;padding:10px 0;z-index:1}
 #campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -101,7 +101,7 @@ body[data-page=pend] #etiquetas,body:not([data-page=stats]) #habitos,body.comple
 #habitos{background:#e2f4ed;font-size:14px}#habitos h2:not(:first-child){margin:20px 0 4px}
 .semana{display:grid;grid-template-columns:auto 1fr auto;align-items:center;font-size:12px;gap:10px;margin:12px 0;font-variant-numeric:tabular-nums}
 .semana>div:nth-child(2){background:white;border-radius:8px}.semana i{display:block;height:11px;background:#409486;border-radius:8px}
-.semana b{min-width:68px;text-align:right}#nueva{background:#eee6ff;margin:0 0 12px}#msg[open]{inset:0;margin:auto;height:fit-content;max-height:90dvh;border-radius:24px;padding:20px;width:min(90%,380px)}#msg p{font-size:16px}#msg input{margin-bottom:12px}#msg .row{gap:10px;justify-content:flex-end}#msgsi{background:#ffc33c;font-weight:600}#aviso.alerta{background:#ffe1d9;padding:12px 14px;border-radius:14px;font-weight:600}#aviso button{display:block;margin-top:8px;background:#eee6ff;font-weight:600}
+.semana b{min-width:68px;text-align:right}#nueva{background:#eee6ff;margin:0 0 12px}#msg[open]{inset:0;margin:auto;height:fit-content;max-height:90dvh;border-radius:24px;padding:20px;width:min(90%,380px)}#msg p{font-size:16px}#msg input{margin-bottom:12px}#msg .row{gap:10px;justify-content:flex-end}#msgsi{background:#ffc33c;font-weight:600}#pend .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}#pend .chips button{margin:0;padding:7px 11px;font-size:14px;min-height:40px;background:#fff}#pend .sug{background:#ffc33c;font-weight:650;width:100%}#pend .mas{display:flex;gap:8px;flex-wrap:wrap}#pend .mas button{background:none;text-decoration:underline;padding:6px 2px;margin:0;font-size:13px}#pend .line{margin-bottom:14px}#aviso.alerta{background:#ffe1d9;padding:12px 14px;border-radius:14px;font-weight:600}#aviso button{display:block;margin-top:8px;background:#eee6ff;font-weight:600}
 #tabs{gap:2px}#tabs button{font-size:clamp(11px,3.1vw,13px);padding:4px 1px;line-height:1.18}
 #tabs+.row button:disabled{opacity:.25;cursor:default}
 #resumen .comparar{margin:12px 0 0;border-top:1px solid #735da02b;padding-top:9px}
@@ -140,7 +140,7 @@ body[data-page=pend] #etiquetas,body:not([data-page=stats]) #habitos,body.comple
 <article id="stats"></article><article id="habitos"></article>
 <article id="mov"><h2>Movimientos</h2><div id="filtros"></div><b id="subtotal"></b><div id="lista"></div><button class="gold" onclick="csv()">Exportar CSV</button></article>
 <details><summary>Categorías recordadas</summary><div id="rules"></div></details>
-<nav aria-label="Secciones"><button data-go="inicio" onclick="ir(this.dataset.go)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10L12 3L21 10V21H15V14H9V21H3Z"/></svg>Inicio</button><button data-go="stats" onclick="ir(this.dataset.go)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V12M12 20V4M20 20V9"/></svg>Gráficos</button><button class="gold" aria-label="Agregar gasto" onclick="abrir()">+</button><button data-go="mov" onclick="ir(this.dataset.go)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3H20V21L16 18L12 21L8 18L4 21ZM8 8H16M8 12H14"/></svg>Gastos</button><button data-go="pend" onclick="ir(this.dataset.go)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M12 7V12L15 14"/></svg>Revisar</button></nav>
+<nav aria-label="Secciones"><button data-go="inicio" onclick="ir(this.dataset.go)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10L12 3L21 10V21H15V14H9V21H3Z"/></svg>Inicio</button><button data-go="stats" onclick="ir(this.dataset.go)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V12M12 20V4M20 20V9"/></svg>Gráficos</button><button class="gold" aria-label="Agregar gasto" onclick="abrir()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5V19M5 12H19"/></svg></button><button data-go="mov" onclick="ir(this.dataset.go)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3H20V21L16 18L12 21L8 18L4 21ZM8 8H16M8 12H14"/></svg>Gastos</button><button data-go="pend" onclick="ir(this.dataset.go)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12M12 7V12L15 14"/></svg>Revisar</button></nav>
 </main>
 <dialog id="msg"><p id="msgtxt"></p><input id="msgin" maxlength="45" aria-label="Nombre" hidden><p class="row"><button type="button" id="msgno">Cancelar</button><button type="button" id="msgsi">Aceptar</button></p></dialog>
 <dialog id="ventana"><form id="form">
@@ -179,6 +179,11 @@ function copia(){return JSON.parse(JSON.stringify(datos))}
 function moneda(m){actual=m;mostrar()}
 function hoy(){return new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Lima'}).format(new Date())}
 function iso(d){return d.toISOString().slice(0,10)}
+function corta(x){
+ if(!x||!/^\d{4}-\d{2}-\d{2}/.test(x))return x||''
+ const m='ene feb mar abr may jun jul ago sep oct nov dic'.split(' ')[+x.slice(5,7)-1]
+ return +x.slice(8,10)+' '+m+(x.slice(0,4)!==hoy().slice(0,4)?' '+x.slice(0,4):'')
+}
 function dinero(n,m=actual){return (m==='USD'?'US$ ':'S/ ')+(n/100).toFixed(2)}
 function cent(s){return /^\d{1,10}([.,]\d{1,2})?$/.test(s.trim())?Math.round(Number(s.replace(',','.'))*100):0}
 function add(p,t,tag='div'){
@@ -203,6 +208,14 @@ for(const [k,lista] of Object.entries(opciones)){
  }
 }
 el('categoria').required=true
+const ocultosPorBanco={Scotiabank:['Yape']}
+function filtrarMedios(){
+ const m=el('medio'),prev=m.value,ocultos=ocultosPorBanco[el('banco').value]||[],guardado=edit?.medio||''
+ m.length=1
+ for(const x of opciones.medio)if(!ocultos.includes(x)||x===guardado)m.add(new Option(x,x))
+ m.value=Array.from(m.options).some(o=>o.value===prev)?prev:''
+}
+el('banco').addEventListener('change',filtrarMedios)
 const verOtros=()=>{el('otrosbox').hidden=el('categoria').value!=='Otros'}
 el('categoria').addEventListener('change',verOtros)
 function mover(n){
@@ -316,7 +329,7 @@ function grafico(lista,a,b){
  const plot=add(detail,'');plot.className='plot'
  plot.style.setProperty('--media',100*prom/max+'%')
  vals.forEach((v,i)=>{
- const fechaBarra=iso(new Date(Date.parse(a)+86400000*i)),dia=fechaBarra.slice(8),detalle=dia+'/'+fechaBarra.slice(5,7)
+ const fechaBarra=iso(new Date(Date.parse(a)+86400000*i)),dia=fechaBarra.slice(8),detalle=corta(fechaBarra)
  const col=add(plot,'','button')
  col.setAttribute('aria-label','Día '+detalle+', '+dinero(v))
  add(col,'','i').style.height=v?100*v/max+'%':'0px'
@@ -397,7 +410,7 @@ function habitos(l,a,b){
  const fecha=new Date(ref+'T12:00Z')
  fecha.setUTCDate(fecha.getUTCDate()-(fecha.getUTCDay()+6)%7)
  const ini=fecha.getTime(),d=86400000
- const fmt=t=>iso(new Date(t)).slice(5).split('-').reverse().join('/')
+ const fmt=t=>corta(iso(new Date(t)))
  add(h,'Últimas 4 semanas','h2')
  add(h,'Lunes a domingo · '+actual+' · hasta el '+fmt(Date.parse(ref)),'small')
  const semanas=[3,2,1,0].map(i=>{
@@ -416,7 +429,7 @@ function mostrar(){
  listas()
  document.body.classList.toggle('completo',el('todo').checked)
 
- const [a,fin]=rango(),fmt=x=>x.split('-').reverse().join('/')
+ const [a,fin]=rango(),fmt=corta
  const b=a<=hoy()&&fin>hoy()?hoy():fin
  el('periodo').textContent=fmt(a)+(a!==b?' – '+fmt(b):'')
  el('periodo').nextElementSibling.disabled=fin>=hoy()
@@ -435,7 +448,7 @@ function mostrar(){
  const previo=suma(datos.gastos.filter(g=>coincide(g)&&g.moneda===actual&&g.fecha>=inicio&&g.fecha<=cierre))
  const cambio=previo?Math.round(1000*(suma(l)-previo)/previo)/10:0
  const texto=!previo?'Sin gastos registrados para comparar':!cambio?'Gasto similar':Math.abs(cambio)+' % '+(cambio>0?'más':'menos')
- add(el('resumen'),texto+' · Semana anterior ('+fmt(inicio).slice(0,5)+(inicio===cierre?'':' – '+fmt(cierre).slice(0,5))+')'+(previo?' · '+dinero(previo):''),'small').className='comparar'
+ add(el('resumen'),texto+' · Semana anterior ('+fmt(inicio)+(inicio===cierre?'':' – '+fmt(cierre))+')'+(previo?' · '+dinero(previo):''),'small').className='comparar'
  }
  visibles=movimientos.filter(g=>Object.keys(opciones).every(k=>!el('f'+k).value||el('f'+k).value===g[k]))
  const propios=visibles.filter(propio).length,otros=visibles.length-propios
@@ -446,17 +459,27 @@ function mostrar(){
  function fila(g,p){
  const f=add(el(p?'pend':'lista'),'');f.className='line'
  add(f,g.comercio+' · '+(g.moneda&&g.monto?dinero(p||!propio(g)?g.monto:g.mio,g.moneda):'Revisar monto'),'b')
- add(f,[fmt(g.fecha),g.banco,g.medio,g.tarjeta,ver(p?sugerir(g):g.categoria)].filter(Boolean).join(' · '))
+ add(f,[fmt(g.fecha),g.banco,g.medio,g.tarjeta,p?'':ver(g.categoria)].filter(Boolean).join(' · '))
  if(g.tags?.length)add(f,g.tags.map(x=>'#'+x).join(' · '))
  if(g.nota)add(f,g.nota)
  if(!p&&!propio(g))add(f,'Pagué por otra persona · Mi parte '+dinero(0,g.moneda)+' · No se suma a mis gastos','small')
  else if(!p&&g.monto!==g.mio)add(f,'Total compartido '+dinero(g.monto))
- const rapido=p&&g.verificado&&sugerir(g)&&g.monto&&g.moneda&&!repetido(g)
- if(rapido){
- add(f,'¿Es compartido?')
- add(f,'No, guardar','button').onclick=()=>registrar({...g,mio:g.monto,reparto:'solo',categoria:sugerir(g)})
+ if(!p){add(f,'Editar','button').onclick=()=>abrir(g,false);return}
+ const listo=g.verificado&&g.monto&&g.moneda&&!repetido(g)
+ if(!listo){
+ add(f,!g.monto||!g.moneda?'Falta el monto.':repetido(g)?'Puede estar repetido.':'Verifica el correo en Gmail.','small')
+ add(f,'Revisar →','button').onclick=()=>abrir(g,true)
+ return
  }
- add(f,p?(rapido?'Sí o editar':'Clasificar gasto →'):'Editar','button').onclick=()=>abrir(g,p)
+ const guardarCon=c=>registrar({...g,mio:g.monto,reparto:'solo',categoria:c},true)
+ const sug=sugerir(g)
+ if(sug){const b=add(f,'✓ Guardar como '+ver(sug),'button');b.className='sug';b.onclick=()=>guardarCon(sug)}
+ add(f,sug?'¿Otra categoría? Toca una:':'¿Qué fue? Toca una categoría:','small')
+ const chips=add(f,'');chips.className='chips'
+ for(const c of opciones.categoria.filter(c=>c!==sug)){const b=add(chips,ver(c),'button');b.type='button';b.onclick=()=>guardarCon(c)}
+ const mas=add(f,'');mas.className='mas'
+ add(mas,'Lo compartí o pagué por otro','button').onclick=()=>abrir(g,true)
+ add(mas,'No es un gasto','button').onclick=async()=>{if(await preguntar('¿Quitar "'+g.comercio+'" de Por aclarar? No se sumará a tus gastos.'))registrar(g,false,true)}
  }
  datos.pendientes.forEach(g=>fila(g,true))
  if(datos.pendientes.length>1){
@@ -500,7 +523,7 @@ async function interpretar(){
  el('fecha').value=fecha
  el('divisa').value=y?(/^s/i.test(y[1])?'PEN':'USD'):''
  el('total').value=importe?(importe/100).toFixed(2):''
- el('banco').value='Scotiabank'
+ el('banco').value='Scotiabank';filtrarMedios()
  el('medio').value='Transferencia'
  el('tarjeta').value='No aplica'
  el('aviso').textContent='Comprueba el destinatario, el importe y el año'+(f&&!f[3]?' estimado':'')+'.'+(hash?'':' No se pudo verificar el número de operación.')
@@ -523,7 +546,7 @@ function abrir(g={},p=false){
  el('fecha').value=g.fecha||(hoy()>=rango()[0]&&hoy()<=rango()[1]?hoy():fechaBase)
  el('divisa').value=g.moneda??actual
  el('total').value=g.monto?g.monto/100:''
- for(const k in opciones)el(k).value=g[k]||''
+ for(const k in opciones){el(k).value=g[k]||'';if(k==='banco')filtrarMedios()}
  if(p)el('categoria').value=sugerir(g)
  verOtros()
  el('check').checked=!!key(g)
