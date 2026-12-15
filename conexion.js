@@ -13,7 +13,7 @@ function abrirPanel(){
 }
 function demo(){
  prueba=true
- datos={gastos:[],reglas:{},limites:{},procesados:{},pendientes:[{id:'ejemplo',comercio:'Café de ejemplo',fecha:hoy(),moneda:'PEN',banco:'Otro',medio:'Efectivo',tarjeta:'No aplica',categoria:'Alimentación',monto:1800,verificado:true}]}
+ datos={gastos:[],reglas:{},limites:{},procesados:{},pendientes:[{id:'ejemplo',comercio:'Café de ejemplo',fecha:hoy(),moneda:'PEN',banco:'Otro',medio:'Efectivo',tarjeta:'No aplica',categoria:'Comida fuera de casa',monto:1800,verificado:true}]}
  version='demo'
  abrirPanel()
  document.querySelector('main').inert=false
@@ -49,7 +49,8 @@ function conectar(){
  location.assign('https://accounts.google.com/o/oauth2/v2/auth?'+q)
 }
 function pegarEnlace(){
- const t=prompt('Pega el enlace de tu hoja de Mi Bolsillo (el que copias desde Google Sheets):')||''
+ // Ventana nativa a propósito: la ventana propia vive dentro del panel (oculto aquí) y limita a 45 caracteres.
+ const t=prompt('Pega el enlace de tu hoja de Mi Bolsillo (el que copias desde Google Drive):')||''
  const m=t.match(/\/d\/([\w-]{20,})/)||t.trim().match(/^([\w-]{20,})$/)
  if(!m)return aviso('Ese enlace no parece de una hoja de Google. Vuelve a intentarlo.')
  hoja=m[1];guardado('miBolsilloHoja',hoja);enviar(null)
@@ -137,7 +138,7 @@ async function enviar(cambio){
   version=''
   const msg=(cambio?'Guardado sin confirmar. ':'')+e.message
   aviso(msg);el('status').textContent=msg
-  if(cambio)alert(msg)
+  if(cambio)avisar(msg)
  }finally{
   ocupado=false;el('entrar').disabled=false;el('salir').disabled=false;el('ensayo').disabled=false
  }
