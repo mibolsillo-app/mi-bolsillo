@@ -61,8 +61,8 @@ function botonEnlace(){
 }
 function elegirHoja(){
  botonEnlace()
- // En la app instalada del iPhone el selector de Google falla: allí se pega el enlace.
- if(navigator.standalone){aviso('Toca «Pega su enlace» y pega el enlace de tu hoja.');return}
+ // En el iPhone (app instalada o Safari) el selector de Google falla: allí se pega el enlace.
+ if(navigator.standalone||/iPhone|iPad|iPod/.test(navigator.userAgent)){aviso('Toca «Pega su enlace» y pega el enlace de tu hoja.');return}
  if(!window.gapi){aviso('Cargando Google…');return setTimeout(elegirHoja,500)}
  aviso('Elige tu hoja de Mi Bolsillo.')
  gapi.load('picker',()=>{
