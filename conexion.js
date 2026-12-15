@@ -48,7 +48,19 @@ function conectar(){
  const q=new URLSearchParams({client_id:CLIENTE,redirect_uri:location.origin+location.pathname.replace(/index\.html$/,''),response_type:'token',scope:permiso,include_granted_scopes:'false',state:estado})
  location.assign('https://accounts.google.com/o/oauth2/v2/auth?'+q)
 }
+function pegarEnlace(){
+ const t=prompt('Pega el enlace de tu hoja de Mi Bolsillo (el que copias desde Google Sheets):')||''
+ const m=t.match(/\/d\/([\w-]{20,})/)||t.trim().match(/^([\w-]{20,})$/)
+ if(!m)return aviso('Ese enlace no parece de una hoja de Google. Vuelve a intentarlo.')
+ hoja=m[1];guardado('miBolsilloHoja',hoja);enviar(null)
+}
+function botonEnlace(){
+ if(el('enlace'))return
+ const b=document.createElement('button');b.id='enlace';b.textContent='¿No aparece tu hoja? Pega su enlace'
+ b.onclick=pegarEnlace;el('mensaje').after(b)
+}
 function elegirHoja(){
+ botonEnlace()
  if(!window.gapi){aviso('Cargando Google…');return setTimeout(elegirHoja,500)}
  aviso('Selecciona Mi Bolsillo - Historial.')
  gapi.load('picker',()=>{
