@@ -1,8 +1,12 @@
-let token='', vence=0, hoja='', prueba=false, cliente
+let token='', vence=0, hoja='', prueba=false
 const permiso='https://www.googleapis.com/auth/drive.file'
 const configurado=!!(CLIENTE&&PROYECTO&&CLAVE_PICKER)
 function aviso(t){el('mensaje').textContent=t}
-function salir(){location.reload()}
+function salir(){
+ const t=token;token='';vence=0
+ const fin=()=>location.replace(location.pathname)
+ if(t)fetch('https://oauth2.googleapis.com/revoke?token='+encodeURIComponent(t),{method:'POST'}).finally(fin);else fin()
+}
 function abrirPanel(){
  el('portada').hidden=true
  el('panel').hidden=false
@@ -16,37 +20,54 @@ function demo(){
  el('status').textContent='Prueba sin conexión a Sheets · Los cambios se borran al salir.'
  mostrar()
 }
+// Entrada por redirección: la página va a Google y Google la devuelve aquí.
+// Funciona dentro de la app instalada en el iPhone, donde la ventana emergente falla.
+function guardado(k,v){try{if(v===undefined)return localStorage.getItem(k)||'';if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return ''}}
+function volverDeGoogle(){
+ if(!location.hash.includes('state='))return false
+ const r=new URLSearchParams(location.hash.slice(1)),esperado=guardado('miBolsilloEstado')
+ guardado('miBolsilloEstado',null)
+ history.replaceState(null,'',location.pathname+location.search)
+ if(!esperado||r.get('state')!==esperado){aviso('La respuesta de Google no coincide. Vuelve a intentarlo.');return true}
+ if(r.get('error')){aviso(r.get('error')==='access_denied'?'No se dio permiso. Puedes volver a intentarlo.':'Google respondió: '+r.get('error'));return true}
+ if(!r.get('access_token')||!(r.get('scope')||'').split(' ').includes(permiso)){aviso('Google no autorizó el acceso al archivo.');return true}
+ token=r.get('access_token');vence=Date.now()+Number(r.get('expires_in')||3600)*1000-30000
+ hoja=guardado('miBolsilloHoja')
+ if(hoja)enviar(null);else elegirHoja()
+ return true
+}
 function inicio(){
  if(!configurado){aviso('Falta configurar Google. Puedes probar la interfaz con datos ficticios.');return}
  el('entrar').hidden=false
- for(const src of ['https://accounts.google.com/gsi/client','https://apis.google.com/js/api.js']){
-  const s=document.createElement('script');s.src=src;s.onerror=()=>aviso('No se pudo conectar a Google. Revisa tu conexión.');document.head.appendChild(s)
- }
+ const s=document.createElement('script');s.src='https://apis.google.com/js/api.js';s.onerror=()=>aviso('No se pudo conectar a Google. Revisa tu conexión.');document.head.appendChild(s)
+ volverDeGoogle()
 }
 function conectar(){
- if(!window.google?.accounts?.oauth2||!window.gapi)return aviso('Espera a que cargue Google y vuelve a tocar el botón.')
- cliente=google.accounts.oauth2.initTokenClient({client_id:CLIENTE,scope:permiso,include_granted_scopes:false,
- error_callback:()=>aviso('Se cerró la ventana de Google. Puedes volver a intentarlo.'),
- callback:r=>{
-  if(!r.access_token||!google.accounts.oauth2.hasGrantedAllScopes(r,permiso))return aviso('Google no autorizó el acceso al archivo.')
-  token=r.access_token; vence=Date.now()+Number(r.expires_in)*1000-30000
-  aviso('Selecciona Mi Bolsillo - Historial.')
-  gapi.load('picker',()=> {
-   const k=google.picker
-   const vista=new k.DocsView(k.ViewId.SPREADSHEETS).setOwnedByMe(true).setQuery('Mi Bolsillo')
-   new k.PickerBuilder().setAppId(PROYECTO).setDeveloperKey(CLAVE_PICKER).setOAuthToken(token).addView(vista).setTitle('Selecciona Mi Bolsillo - Historial').setCallback(d=>{
-    if(d.action!==k.Action.PICKED)return
-    hoja=d.docs[0].id
-    enviar(null)
-   }).build().setVisible(true)
-  })
- }})
- cliente.requestAccessToken()
+ const estado=crypto.randomUUID()
+ guardado('miBolsilloEstado',estado)
+ const q=new URLSearchParams({client_id:CLIENTE,redirect_uri:location.origin+location.pathname.replace(/index\.html$/,''),response_type:'token',scope:permiso,include_granted_scopes:'false',state:estado})
+ location.assign('https://accounts.google.com/o/oauth2/v2/auth?'+q)
+}
+function elegirHoja(){
+ if(!window.gapi){aviso('Cargando Google…');return setTimeout(elegirHoja,500)}
+ aviso('Selecciona Mi Bolsillo - Historial.')
+ gapi.load('picker',()=>{
+  const k=google.picker
+  const vista=new k.DocsView(k.ViewId.SPREADSHEETS).setOwnedByMe(true).setQuery('Mi Bolsillo')
+  new k.PickerBuilder().setAppId(PROYECTO).setDeveloperKey(CLAVE_PICKER).setOAuthToken(token).addView(vista).setTitle('Selecciona Mi Bolsillo - Historial').setCallback(d=>{
+   if(d.action!==k.Action.PICKED)return
+   hoja=d.docs[0].id
+   guardado('miBolsilloHoja',hoja)
+   enviar(null)
+  }).build().setVisible(true)
+ })
 }
 async function api(ruta,body){
  if(!token||Date.now()>=vence)throw Error('Sesión vencida. Sal y vuelve a entrar con Google.')
  const r=await fetch('https://sheets.googleapis.com/v4/spreadsheets/'+encodeURIComponent(hoja)+'/values/'+ruta,{
   method:body?'PUT':'GET',cache:'no-store',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})
+ if((r.status===403||r.status===404)&&!body&&guardado('miBolsilloHoja')){guardado('miBolsilloHoja',null);hoja='';setTimeout(elegirHoja,0);throw Error('Vuelve a elegir la hoja.')}
+ if(r.status===401)throw Error('Sesión vencida. Toca Salir y vuelve a entrar con Google.')
  if(!r.ok)throw Error('Google Sheets respondió '+r.status+'. Comprueba la cuenta y los permisos.')
  return r.json()
 }
