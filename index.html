@@ -52,6 +52,7 @@ nav button{padding:4px 0;font-size:11px;display:grid;justify-items:center;align-
 nav svg{width:21px;height:21px}nav .gold{height:48px;width:48px;font-size:30px;line-height:1;display:grid;place-items:center;padding:0}nav .gold svg{width:24px;height:24px}nav [aria-current]{color:#ffd261}
 dialog[open]{position:fixed;inset:auto 0 0;margin:0 auto;max-width:100%;width:min(500px,100%);max-height:94dvh;border-radius:26px 26px 0 0;overscroll-behavior:contain;padding:0 18px calc(24px + env(safe-area-inset-bottom))}
 body:has(dialog[open]){overflow:hidden}form>.row{position:sticky;top:0;background:white;padding:10px 0;z-index:1}
+#fotobox{margin:4px 0 10px}#fotoBtn{width:100%;margin:0 0 4px}
 #campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #campos label:last-child{grid-column:1/-1}
 #form .gold{background:#ffc342;width:100%;margin:10px 0;font-size:16px;min-height:50px}
@@ -145,6 +146,7 @@ body[data-page=pend] #etiquetas,body:not([data-page=stats]) #habitos,body.comple
 <dialog id="msg"><p id="msgtxt"></p><input id="msgin" maxlength="45" aria-label="Nombre" hidden><p class="row"><button type="button" id="msgno">Cancelar</button><button type="button" id="msgsi">Aceptar</button></p></dialog>
 <dialog id="ventana"><form id="form">
 <div class="row"><h2>Detalle del gasto</h2><button type="button" onclick="el('ventana').close()">Cerrar</button></div>
+<div id="fotobox"><button type="button" id="fotoBtn" onclick="el('fotoIn').click()">📷 Rellenar con una foto o captura</button><input type="file" id="fotoIn" accept="image/*" hidden><small id="fotoTxt">Elige la captura del pago. Se lee aquí en tu teléfono; la foto no se envía a nadie.</small></div>
 <details id="importar"><summary>Importar constancia de Scotiabank</summary><small>Pega el texto extraído con Atajos. Puedes quitar los números de cuenta antes de pegar. Para detectar duplicados, conserva el número de operación.</small><textarea id="textoScotia" aria-label="Texto de la constancia" rows="4" maxlength="6000" autocomplete="off"></textarea><button type="button" onclick="interpretar()">Leer datos</button></details><p id="aviso"></p>
 <label>Comercio o destinatario<input id="nombre" required maxlength="100"></label>
 <label>Fecha<input type="date" id="fecha" required></label>
@@ -541,13 +543,111 @@ async function interpretar(){
  else if(nombre&&!titular){const b=add(el('aviso'),'Esta cuenta es mía','button');b.type='button';b.onclick=()=>{try{localStorage.setItem('mb-titular',normal(nombre))}catch(e){}alertar()}}
  calcular()
 }
+// Foto o captura: el texto se lee en el propio teléfono (Tesseract.js alojado en esta misma página).
+let lector=null
+function cargarLector(){
+ if(lector)return lector
+ lector=new Promise((ok,mal)=>{const sc=document.createElement('script');sc.src='./ocr/tesseract.min.js';sc.onload=ok;sc.onerror=()=>mal(Error('sin lector'));document.head.append(sc)})
+  .then(()=>Tesseract.createWorker('spa',1,{workerPath:new URL('./ocr/worker.min.js',location.href).href,corePath:new URL('./ocr/core/',location.href).href,langPath:new URL('./ocr/lang',location.href).href,gzip:true,workerBlobURL:false}).then(async w=>{await w.setParameters({tessedit_pageseg_mode:'3'});return w}))
+ lector.catch(()=>{lector=null})
+ return lector
+}
+// Pone la foto en gris, con letras oscuras sobre fondo claro y a buen tamaño: así se lee mejor.
+async function prepararFoto(archivo){
+ const bmp=await createImageBitmap(archivo)
+ const k=Math.min(3,ESCALA_FOTO/bmp.width),c=document.createElement('canvas')
+ c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k)
+ const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(bmp,0,0,c.width,c.height)
+ const im=x.getImageData(0,0,c.width,c.height),d=im.data
+ const g=new Uint8ClampedArray(d.length/4);let suma=0
+ for(let i=0,j=0;i<d.length;i+=4,j++){g[j]=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];suma+=g[j]}
+ const invertir=suma/g.length<128
+ for(let i=0,j=0;i<d.length;i+=4,j++){const v=invertir?255-g[j]:g[j];d[i]=d[i+1]=d[i+2]=v}
+ x.putImageData(im,0,0);return c
+}
+let ESCALA_FOTO=1600,ultimoTexto=''
+const MESES='ene feb mar abr may jun jul ago sep oct nov dic'.split(' ')
+function leerTexto(texto){
+ const lineas=texto.split(/\n+/).map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean)
+ const t=lineas.join(' ')
+ const r={}
+ // Monto: el primero con «S/» o «$» y dos decimales (el grande de arriba).
+ const m=t.match(/((?:\bS|\b5)\s*\/\s*\.?|US\s*\$|USD|\$)\s*(\d{1,3}(?:[ ,]\d{3})*(?:[.,]\d{2})?|\d+(?:[.,]\d{2})?)(?![\d.,]*\d)(?!\s*\/)/i)
+ if(m){r.moneda=/^[s5]/i.test(m[1])?'PEN':'USD';r.monto=m[2].replace(/[ ,](?=\d{3}(?!\d))/g,'').replace(',','.')}
+ // Fecha: «03 de diciembre de 2026», «3 dic 2026» o «03/12/2026».
+ let f=t.match(/\b(\d{1,2})\s+(?:de\s+)?(ene|feb|mar|abr|may|jun|jul|ago|sep|set|oct|nov|dic)[a-z]*\.?\s*(?:de\s+|del\s+)?(20\d{2})?/i)
+ if(f){
+  const md='-'+String(MESES.indexOf(f[2].toLowerCase().replace('set','sep'))+1).padStart(2,'0')+'-'+f[1].padStart(2,'0')
+  r.fecha=(f[3]||(+hoy().slice(0,4)-(md>hoy().slice(4)?1:0)))+md;r.anioEstimado=!f[3]
+ }else if((f=t.match(/\b(\d{1,2})\/(\d{1,2})\/(20\d{2})\b/)))r.fecha=f[3]+'-'+f[2].padStart(2,'0')+'-'+f[1].padStart(2,'0')
+ if(r.fecha&&!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(r.fecha))delete r.fecha
+ // Comercio: la línea con letras justo encima del monto (o de «Monto consumido»).
+ const ignorar=/detalle|movimiento|monto|consumid|operaci|\b20\d{2}\b|\d{1,2}[:.]\d{2}|^[<‹(]|yapeaste|plineaste|constancia|comprobante|enviaste|pagaste|exitos/i,vale=l=>l.length>=3&&/[a-zñ]{2}/i.test(l)&&!ignorar.test(l)
+ const iMonto=lineas.findIndex(l=>/monto consumido|S\s*\/\s*\.?\s*\d|\$\s*\d/i.test(l))
+ const limpia=l=>l.replace(/^[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9]+|[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9*)]+$/g,'')
+ // En Yape y Plin el nombre va debajo del monto; en los bancos, encima.
+ const orden=[];for(let i=(iMonto<0?lineas.length:iMonto)-1;i>=0;i--)orden.push(i)
+ if(/yape|plin/i.test(t)&&iMonto>=0)for(let i=iMonto+1;i<Math.min(lineas.length,iMonto+3);i++)orden.unshift(i)
+ for(const i of orden){const l=limpia(lineas[i]);if(vale(l)){r.comercio=l.slice(0,100);break}}
+ // Medio, tarjeta y banco.
+ if(/yape/i.test(t))r.medio='Yape'
+ else if(/\bplin\b/i.test(t)||/^plin-/i.test(r.comercio||''))r.medio='Plin'
+ else if(/tarjeta|consumo|consumid/i.test(t))r.medio='Tarjeta'
+ else if(/transferencia/i.test(t))r.medio='Transferencia'
+ if(r.medio==='Tarjeta')r.tarjeta=/cr[eé]dito|\bvisa signature|\bplatinum/i.test(t)?'Crédito':/d[eé]bito|ahorro|cl[aá]sica|soles|d[oó]lares|cuenta/i.test(t)?'Débito':''
+ else if(r.medio)r.tarjeta='No aplica'
+ r.banco=/scotiabank/i.test(t)?'Scotiabank':/\bbcp\b|banco de cr[eé]dito/i.test(t)?'BCP':/interbank|bbva|banbif|pichincha/i.test(t)?'Otro':''
+ r.op=t.match(/(?:n[uú]mero|n[°º.]?|nro\.?|c[oó]digo)\s*de\s*operaci[oó]n\s*:?\s*(\d{5,20})/i)?.[1]||''
+ // A veces la etiqueta y el número salen en columnas separadas: se toma el último número suelto que viene después.
+ if(!r.op){const i=lineas.findIndex(l=>/operaci[oó]n/i.test(l));if(i>=0)r.op=lineas.slice(i+1).filter(l=>/^\d{5,20}$/.test(l)).pop()||''}
+ return r
+}
+el('fotoIn').onchange=async()=>{
+ const archivo=el('fotoIn').files[0];el('fotoIn').value=''
+ if(!archivo)return
+ const b=el('fotoBtn'),txt=el('fotoTxt'),antes=b.textContent
+ b.disabled=true;b.textContent='Leyendo la foto…'
+ txt.textContent='La primera vez tarda un poco más porque prepara el lector. Las siguientes son rápidas.'
+ let texto=''
+ try{const w=await cargarLector(),img=await prepararFoto(archivo);texto=(await w.recognize(img)).data.text||''}catch(e){}
+ b.disabled=false;b.textContent=antes;txt.textContent='Elige la captura del pago. Se lee aquí en tu teléfono; la foto no se envía a nadie.'
+ if(!el('ventana').open)return
+ if(!texto.trim())return avisar('No pude leer la foto. Prueba con una captura de pantalla nítida del detalle del pago.')
+ ultimoTexto=texto
+ const r=leerTexto(texto)
+ if(!r.monto&&!r.comercio)return avisar('No encontré el monto ni el comercio en la foto. Prueba con la captura del detalle del movimiento.')
+ let hash=''
+ if(r.op&&crypto.subtle){
+  const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('Foto-'+r.op+'-'+(r.fecha||'')+'-'+(r.monto||'')))
+  hash=Array.from(new Uint8Array(d),x=>x.toString(16).padStart(2,'0')).join('')
+  if(datos.gastos.some(g=>g.huella===hash))return avisar('Este pago ya está registrado. Revisa tus gastos.')
+ }
+ huella=hash;deFoto=true
+ if(r.comercio)el('nombre').value=r.comercio
+ if(r.fecha)el('fecha').value=r.fecha
+ if(r.moneda)el('divisa').value=r.moneda
+ if(r.monto)el('total').value=r.monto
+ let banco=r.banco;try{if(!banco)banco=localStorage.getItem('mb-banco-foto')||''}catch(e){}
+ if(banco){el('banco').value=banco;filtrarMedios()}
+ if(r.medio)el('medio').value=r.medio
+ if(r.tarjeta)el('tarjeta').value=r.tarjeta
+ const cat=sugerir({comercio:r.comercio||'',medio:el('medio').value})
+ if(cat&&!el('categoria').value){el('categoria').value=cat;verOtros()}
+ el('check').checked=!!(cat&&key({comercio:r.comercio||'',medio:el('medio').value}))
+ const monto=cent(r.monto||''),llego=monto&&datos.pendientes.some(p=>p.fecha===r.fecha&&p.monto===monto&&p.moneda===r.moneda)
+ const a=el('aviso');a.className=llego?'alerta':''
+ a.textContent=llego?'⚠️ Este pago ya llegó por correo y está en Revisar. Toca Cerrar y confírmalo allí para no duplicarlo.':'Leído de la foto. Revisa comercio, monto, fecha'+(r.anioEstimado?' (año estimado)':'')+' y banco antes de guardar.'+(banco?'':' Elige el banco.')
+ calcular()
+}
+let deFoto=false
+el('banco').addEventListener('change',()=>{if(deFoto)try{localStorage.setItem('mb-banco-foto',el('banco').value)}catch(e){}})
 el('ventana').addEventListener('close',()=>{el('textoScotia').value=''})
 
 function abrir(g={},p=false){
  edit=g
  el('form').reset()
  el('aviso').className=''
- huella=g.huella||'';el('importar').hidden=!!g.id||p;el('importar').open=false
+ huella=g.huella||'';el('importar').hidden=!!g.id||p;el('fotobox').hidden=!!g.id||p;deFoto=false;el('importar').open=false
  el('aviso').textContent=p?(!g.verificado?'Verifica el correo en Gmail. ':'')+(repetido(g)?'Posible duplicado. ':'')+(g.medio==='Transferencia'?'¿Para qué fue? Excluye las transferencias propias.':'Comprueba fecha, monto y categoría.'):''
  el('nombre').value=g.comercio||''
  el('fecha').value=g.fecha||(hoy()>=rango()[0]&&hoy()<=rango()[1]?hoy():fechaBase)
