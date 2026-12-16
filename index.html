@@ -548,7 +548,7 @@ let lector=null
 function cargarLector(){
  if(lector)return lector
  lector=new Promise((ok,mal)=>{const sc=document.createElement('script');sc.src='./ocr/tesseract.min.js';sc.onload=ok;sc.onerror=()=>mal(Error('sin lector'));document.head.append(sc)})
-  .then(()=>Tesseract.createWorker('spa',1,{workerPath:new URL('./ocr/worker.min.js',location.href).href,corePath:new URL('./ocr/core/',location.href).href,langPath:new URL('./ocr/lang',location.href).href,gzip:true,workerBlobURL:false}).then(async w=>{await w.setParameters({tessedit_pageseg_mode:'3'});return w}))
+  .then(()=>Tesseract.createWorker('spa',1,{workerPath:new URL('./ocr/worker.min.js',location.href).href,corePath:new URL('./ocr/core/',location.href).href,langPath:new URL('./ocr/lang',location.href).href,gzip:true,workerBlobURL:false}))
  lector.catch(()=>{lector=null})
  return lector
 }
@@ -582,7 +582,7 @@ function leerTexto(texto){
  }else if((f=t.match(/\b(\d{1,2})\/(\d{1,2})\/(20\d{2})\b/)))r.fecha=f[3]+'-'+f[2].padStart(2,'0')+'-'+f[1].padStart(2,'0')
  if(r.fecha&&!/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(r.fecha))delete r.fecha
  // Comercio: la línea con letras justo encima del monto (o de «Monto consumido»).
- const ignorar=/detalle|movimiento|monto|consumid|operaci|\b20\d{2}\b|\d{1,2}[:.]\d{2}|^[<‹(]|yapeaste|plineaste|constancia|comprobante|enviaste|pagaste|exitos/i,vale=l=>l.length>=3&&/[a-zñ]{2}/i.test(l)&&!ignorar.test(l)
+ const ignorar=/detalle|movimiento|monto|consumid|operaci|\b20\d{2}\b|\d{1,2}[:.]\d{2}|^[<‹(]|yapeaste|plineaste|constancia|comprobante|enviaste|pagaste|exitos|^consumo\b|tarjeta de (?:d[eé]bito|cr[eé]dito)|^scotiabank\W*(?:movimientos)?$/i,vale=l=>l.length>=3&&/[a-zñ]{2}/i.test(l)&&!ignorar.test(l)
  const iMonto=lineas.findIndex(l=>/monto consumido|S\s*\/\s*\.?\s*\d|\$\s*\d/i.test(l))
  const limpia=l=>l.replace(/^[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9]+|[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9*)]+$/g,'')
  // En Yape y Plin el nombre va debajo del monto; en los bancos, encima.
@@ -609,11 +609,18 @@ el('fotoIn').onchange=async()=>{
  b.disabled=true;b.textContent='Leyendo la foto…'
  txt.textContent='La primera vez tarda un poco más porque prepara el lector. Las siguientes son rápidas.'
  let texto=''
- try{const w=await cargarLector(),img=await prepararFoto(archivo);texto=(await w.recognize(img)).data.text||''}catch(e){}
+ // Dos lecturas: por filas (junta cada etiqueta con su valor) y por bloques (no se salta los montos grandes).
+ try{
+  const w=await cargarLector(),img=await prepararFoto(archivo),partes=[]
+  for(const modo of ['6','3']){await w.setParameters({tessedit_pageseg_mode:modo});partes.push((await w.recognize(img)).data.text||'')}
+  texto=partes.join('\n')
+ }catch(e){}
  b.disabled=false;b.textContent=antes;txt.textContent='Elige la captura del pago. Se lee aquí en tu teléfono; la foto no se envía a nadie.'
  if(!el('ventana').open)return
  if(!texto.trim())return avisar('No pude leer la foto. Prueba con una captura de pantalla nítida del detalle del pago.')
  ultimoTexto=texto
+ // Constancias de transferencia de Scotiabank: se usan las mismas reglas que «Importar constancia» (cuentas propias, duplicados).
+ if(/scotiabank/i.test(texto)&&/transferencia/i.test(texto)&&!/tarjeta de d[eé]bito|consumo/i.test(texto)){el('textoScotia').value=texto;return interpretar()}
  const r=leerTexto(texto)
  if(!r.monto&&!r.comercio)return avisar('No encontré el monto ni el comercio en la foto. Prueba con la captura del detalle del movimiento.')
  let hash=''
