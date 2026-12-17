@@ -65,10 +65,36 @@ function botonEnlace(){
  const b=document.createElement('button');b.id='enlace';b.textContent='¿No aparece tu hoja? Pega su enlace'
  b.onclick=pegarEnlace;el('mensaje').after(b)
 }
+// Para quien empieza de cero (por ejemplo, otra persona con su propia cuenta de Google):
+// la app crea en SU Drive una hoja vacía con el formato correcto. Funciona también en el iPhone,
+// y como la creó esta app, el permiso drive.file ya la cubre (no hace falta el selector).
+async function crearHoja(){
+ if(ocupado)return
+ if(!token||Date.now()>=vence)return aviso('Sesión vencida. Toca «Conectar con Google» otra vez.')
+ ocupado=true;aviso('Creando tu hoja…')
+ try{
+  const n=(t,filas,col)=>({properties:{title:t,gridProperties:{rowCount:1000,columnCount:col,frozenRowCount:t==='Registro'?2:1}},
+   data:[{startRow:0,startColumn:0,rowData:filas.map(f=>({values:f.map(v=>typeof v==='number'?{userEnteredValue:{numberValue:v}}:{userEnteredValue:{stringValue:String(v)}})}))}]})
+  const r=await fetch('https://sheets.googleapis.com/v4/spreadsheets',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
+   body:JSON.stringify({properties:{title:'Mi Bolsillo - Historial',locale:'es_PE',timeZone:'America/Lima'},
+    sheets:[n('Registro',[['Mi Bolsillo',crypto.randomUUID(),ESQUEMA,0,0],CABECERA],13),n('Cambios',[COLUMNAS],5)]})})
+  if(!r.ok)throw Error('Google no dejó crear la hoja ('+r.status+'). Vuelve a intentarlo.')
+  hoja=(await r.json()).spreadsheetId
+  guardado('miBolsilloHoja',hoja)
+ }catch(e){ocupado=false;return aviso(e.message)}
+ ocupado=false
+ el('crear')?.remove();el('enlace')?.remove()
+ enviar(null)
+}
+function botonCrear(){
+ if(el('crear'))return
+ const b=document.createElement('button');b.id='crear';b.textContent='Es mi primera vez: crear mi hoja'
+ b.onclick=crearHoja;el('mensaje').after(b)
+}
 function elegirHoja(){
- botonEnlace()
+ botonEnlace();botonCrear()
  // En el iPhone (app instalada o Safari) el selector de Google falla: allí se pega el enlace.
- if(navigator.standalone||/iPhone|iPad|iPod/.test(navigator.userAgent)){aviso('Toca «Pega su enlace» y pega el enlace de tu hoja.');return}
+ if(navigator.standalone||/iPhone|iPad|iPod/.test(navigator.userAgent)){aviso('¿Primera vez? Toca «Crear mi hoja». Si ya tienes una, toca «Pega su enlace».');return}
  if(!window.gapi){aviso('Cargando Google…');return setTimeout(elegirHoja,500)}
  aviso('Elige tu hoja de Mi Bolsillo.')
  gapi.load('picker',()=>{
