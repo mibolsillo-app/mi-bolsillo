@@ -73,13 +73,13 @@ async function crearHoja(){
  if(!token||Date.now()>=vence)return aviso('Sesión vencida. Toca «Conectar con Google» otra vez.')
  ocupado=true;aviso('Creando tu hoja…')
  try{
-  const n=(t,filas,col)=>({properties:{title:t,gridProperties:{rowCount:1000,columnCount:col,frozenRowCount:t==='Registro'?2:1}},
-   data:[{startRow:0,startColumn:0,rowData:filas.map(f=>({values:f.map(v=>typeof v==='number'?{userEnteredValue:{numberValue:v}}:{userEnteredValue:{stringValue:String(v)}})}))}]})
+  // Pedido mínimo para crear (solo nombres); el contenido se escribe después, como en el resto de la app.
   const r=await fetch('https://sheets.googleapis.com/v4/spreadsheets',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},
-   body:JSON.stringify({properties:{title:'Mi Bolsillo - Historial',locale:'es_PE',timeZone:'America/Lima'},
-    sheets:[n('Registro',[['Mi Bolsillo',crypto.randomUUID(),ESQUEMA,0,0],CABECERA],13),n('Cambios',[COLUMNAS],5)]})})
-  if(!r.ok)throw Error('Google no dejó crear la hoja ('+r.status+'). Vuelve a intentarlo.')
+   body:JSON.stringify({properties:{title:'Mi Bolsillo - Historial'},sheets:[{properties:{title:'Registro'}},{properties:{title:'Cambios'}}]})})
+  if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw Error('Google no dejó crear la hoja ('+r.status+'). '+m)}
   hoja=(await r.json()).spreadsheetId
+  await escribir('Registro!A1:M2',[['Mi Bolsillo',crypto.randomUUID(),ESQUEMA,0,0,'','','','','','','',''],CABECERA])
+  await escribir('Cambios!A1:E1',[COLUMNAS])
   guardado('miBolsilloHoja',hoja)
  }catch(e){ocupado=false;return aviso(e.message)}
  ocupado=false
